@@ -49,21 +49,25 @@
       const bodyNodes = Array.from(doc.body.childNodes);
       document.body.innerHTML = '';
 
-      bodyNodes.forEach(node => {
-        if (node.tagName === 'SCRIPT') {
-          const script = document.createElement('script');
-          if (node.src) {
+      const scriptNodes = bodyNodes.filter(node => node.tagName === 'SCRIPT');
+      bodyNodes.filter(node => node.tagName !== 'SCRIPT')
+        .forEach(node => document.body.appendChild(document.importNode(node, true)));
+
+      for (const node of scriptNodes) {
+        const script = document.createElement('script');
+        if (node.src) {
+          await new Promise((resolve, reject) => {
             script.src = node.src;
             script.async = false;
-          }
-          if (node.textContent) {
-            script.textContent = node.textContent;
-          }
-          document.head.appendChild(script);
+            script.onload = resolve;
+            script.onerror = () => reject(new Error(`Failed to load script: ${node.src}`));
+            document.body.appendChild(script);
+          });
         } else {
-          document.body.appendChild(document.importNode(node, true));
+          script.textContent = node.textContent || '';
+          document.body.appendChild(script);
         }
-      });
+      }
     }
 
     importPage(template_name).catch(error => {
