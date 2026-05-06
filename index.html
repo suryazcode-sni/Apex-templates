@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loading Apex…</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #09090b;
+      color: #f4f2ee;
+      font-family: system-ui, sans-serif;
+    }
+    #loading {
+      text-align: center;
+      padding: 2rem;
+      max-width: 24rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">Loading content <strong>apex.html</strong>…</div>
+  <script>
+    const template_name = 'apex.html';
+
+    async function importPage(url) {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`${url} returned ${response.status} ${response.statusText}`);
+      }
+      const text = await response.text();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(text, 'text/html');
+
+      const newHeadNodes = Array.from(doc.head.querySelectorAll('meta, title, link, style'));
+      newHeadNodes.forEach(node => {
+        if (node.tagName === 'TITLE') {
+          document.title = node.textContent || document.title;
+          return;
+        }
+        document.head.appendChild(node.cloneNode(true));
+      });
+
+      const bodyNodes = Array.from(doc.body.childNodes);
+      document.body.innerHTML = '';
+
+      bodyNodes.forEach(node => {
+        if (node.tagName === 'SCRIPT') {
+          const script = document.createElement('script');
+          if (node.src) {
+            script.src = node.src;
+            script.async = false;
+          }
+          if (node.textContent) {
+            script.textContent = node.textContent;
+          }
+          document.head.appendChild(script);
+        } else {
+          document.body.appendChild(document.importNode(node, true));
+        }
+      });
+    }
+
+    importPage(template_name).catch(error => {
+      document.body.innerHTML = `<div style="padding:2rem;text-align:center;color:#f8d7da;background:#2b0c0f;">Unable to import ${template_name}:<br>${error.message}</div>`;
+      console.error(error);
+    });
+  </script>
+</body>
+</html>
